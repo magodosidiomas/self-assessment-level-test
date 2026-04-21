@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qual é o seu nível?</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-base: #0f0d18;
+    --bg-card: #252038;
+    --bg-input: #2e2848;
+    --bg-selected: #3d3560;
+    --text-primary: #eaeaea;
+    --text-secondary: #a09cb8;
+    --text-tertiary: #6b6882;
+    --text-accent: #a78bfa;
+    --border-default: #3d3560;
+    --border-subtle: #2e2848;
+    --accent-hover: #8b6ff7;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Figtree', sans-serif; background: var(--bg-base); color: var(--text-primary); min-height: 100vh; display: flex; justify-content: center; padding: 40px 16px 80px; font-size: 15px; line-height: 1.5; }
+  .shell { width: 100%; max-width: 560px; }
+  .header { margin-bottom: 28px; }
+  .header h1 { font-size: 22px; font-weight: 600; margin-bottom: 6px; line-height: 1.3; }
+
+  .progress-steps { display: flex; align-items: center; margin-bottom: 24px; }
+  .step-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bg-input); border: 1.5px solid var(--border-default); flex-shrink: 0; transition: background 0.25s, border-color 0.25s; }
+  .step-dot.done { background: var(--text-accent); border-color: var(--text-accent); }
+  .step-dot.active { background: transparent; border-color: var(--text-accent); box-shadow: 0 0 0 3px rgba(167,139,250,0.18); }
+  .step-line { flex: 1; height: 2px; background: var(--bg-input); transition: background 0.25s; }
+  .step-line.done { background: var(--text-accent); }
+
+  .card { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); padding: 24px; display: none; animation: fadeUp 0.2s ease forwards; }
+  .card.active { display: block; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .q-meta { font-size: 13px; font-weight: 500; color: var(--text-tertiary); margin-bottom: 8px; letter-spacing: 0.03em; text-transform: uppercase; }
+  .q-text { font-size: 16px; font-weight: 500; color: var(--text-primary); margin-bottom: 16px; line-height: 1.4; }
+  .options { display: flex; flex-direction: column; gap: 7px; }
+  .option { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--border-default); border-radius: 8px; cursor: pointer; background: var(--bg-input); transition: border-color 0.15s, background 0.15s; }
+  .option:hover { border-color: var(--text-accent); background: var(--bg-selected); }
+  .option.selected { border-color: var(--text-accent); background: var(--bg-selected); }
+  .radio-dot { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--border-default); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: border-color 0.15s, background 0.15s; }
+  .option.selected .radio-dot { border-color: var(--text-accent); background: var(--text-accent); }
+  .option.selected .radio-dot::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
+  .option-text { font-size: 14px; font-weight: 300; color: var(--text-primary); line-height: 1.4; }
+  .warn { font-size: 12px; color: #f0866a; margin-top: 10px; display: none; }
+
+  .nav { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
+  .btn { font-family: 'Figtree', sans-serif; font-size: 14px; font-weight: 500; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--border-default); cursor: pointer; background: var(--bg-input); color: var(--text-primary); transition: all 0.15s; }
+  .btn:hover { border-color: var(--text-accent); background: var(--bg-selected); }
+  .btn-primary { background: var(--text-accent); border-color: var(--text-accent); color: #0f0d18; font-weight: 600; }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+  .btn-ghost:hover { background: var(--bg-input); border-color: var(--border-default); color: var(--text-primary); }
+  .q-counter { font-size: 13px; color: var(--text-secondary); }
+
+  #result { display: none; animation: fadeUp 0.3s ease forwards; }
+  .result-card { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); padding: 28px 24px; margin-bottom: 12px; }
+  .result-eyebrow { font-size: 12px; font-weight: 500; color: var(--text-tertiary); margin-bottom: 8px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .result-level { font-size: 34px; font-weight: 700; color: var(--text-accent); line-height: 1; margin-bottom: 4px; }
+  .result-sub { font-size: 14px; font-weight: 300; color: var(--text-secondary); margin-bottom: 14px; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pill { font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 20px; background: rgba(167,139,250,0.12); color: var(--text-accent); border: 1px solid rgba(167,139,250,0.3); }
+  .pill-neutral { background: var(--bg-input); color: var(--text-secondary); border-color: var(--border-default); }
+  .result-desc { font-size: 14px; font-weight: 300; color: var(--text-secondary); line-height: 1.65; margin-bottom: 20px; }
+  .divider { height: 1px; background: var(--border-subtle); margin-bottom: 20px; }
+
+  .cando-title { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 14px; }
+  .cando-grid { display: flex; flex-direction: column; gap: 14px; }
+  .cando-group-label { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+  .cando-item { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; font-weight: 300; color: var(--text-primary); line-height: 1.5; margin-bottom: 4px; }
+  .cando-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text-accent); flex-shrink: 0; margin-top: 8px; }
+
+  .cefr-block { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border-subtle); }
+  .cefr-label { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+  .cefr-text { font-size: 13px; font-weight: 300; color: var(--text-secondary); line-height: 1.6; }
+  .cefr-text strong { color: var(--text-accent); font-weight: 500; }
+
+  .restart-row { text-align: center; margin-top: 16px; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(12px); background: var(--bg-card); border: 1px solid var(--border-default); border-radius: 8px; padding: 10px 16px; font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 12px; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; white-space: nowrap; z-index: 100; }
+  .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+  .toast-undo { font-weight: 500; color: var(--text-accent); cursor: pointer; border: none; background: none; font-family: 'Figtree', sans-serif; font-size: 13px; padding: 0; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="header">
+    <h1>Qual é o seu nível?</h1>
+  </div>
+
+  <div class="progress-steps" id="progress-steps"></div>
+
+  <div id="quiz">
+
+    <div class="card active" data-q="0">
+      <div class="q-meta">Compreensão oral</div>
+      <div class="q-text">Como é assistir séries ou vídeos no idioma pra você?</div>
+      <div class="options">
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q0" value="0" hidden><span class="option-text">Não entendo nada, mesmo com legenda.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q0" value="1" hidden><span class="option-text">Reconheço palavras soltas, mas perco quase tudo.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q0" value="2" hidden><span class="option-text">Com legenda, acompanho conversas cotidianas com conforto razoável.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q0" value="4" hidden><span class="option-text">Sem legenda entendo bem — perco detalhes, mas não me perco.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q0" value="6" hidden><span class="option-text">Entendo qualquer conteúdo — filmes, noticiários, podcasts técnicos.</span></label>
+      </div>
+      <p class="warn" id="warn0">Selecione uma opção para continuar.</p>
+    </div>
+
+    <div class="card" data-q="1">
+      <div class="q-meta">Vocabulário</div>
+      <div class="q-text">Como é o seu vocabulário no idioma?</div>
+      <div class="options">
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q1" value="0" hidden><span class="option-text">Só algumas palavras muito básicas — cumprimentos, números.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q1" value="1" hidden><span class="option-text">Sei palavras isoladas, mas não consigo formar frases.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q1" value="3" hidden><span class="option-text">Consigo usar o básico do dia a dia, mas frequentemente me faltam palavras.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q1" value="4" hidden><span class="option-text">Me viro bem na maioria das situações, mas às vezes me faltam algumas palavras.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q1" value="6" hidden><span class="option-text">Confortável com qualquer tema — inclusive gírias, piadas, referências culturais.</span></label>
+      </div>
+      <p class="warn" id="warn1">Selecione uma opção para continuar.</p>
+    </div>
+
+    <div class="card" data-q="2">
+      <div class="q-meta">Precisão</div>
+      <div class="q-text">Como você percebe seus erros ao falar ou escrever?</div>
+      <div class="options">
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q2" value="0" hidden><span class="option-text">Não consigo identificar — não sei o que está certo ou errado.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q2" value="1" hidden><span class="option-text">Só percebo quando alguém corrige.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q2" value="3" hidden><span class="option-text">Percebo muita coisa na hora, mas ainda deixo passar bastante.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q2" value="4" hidden><span class="option-text">Me corrijo bastante enquanto falo — percebo e ajusto na mesma frase.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q2" value="6" hidden><span class="option-text">Erros são raros. Aparecem só em detalhes.</span></label>
+      </div>
+      <p class="warn" id="warn2">Selecione uma opção para continuar.</p>
+    </div>
+
+    <div class="card" data-q="3">
+      <div class="q-meta">Fluência</div>
+      <div class="q-text">Quando você tenta falar no idioma, como a fala sai?</div>
+      <div class="options">
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q3" value="0" hidden><span class="option-text">Não sai nada, ou só palavras soltas com muito esforço.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q3" value="1" hidden><span class="option-text">Saem frases curtas, mas com muitas pausas e reformulações.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q3" value="3" hidden><span class="option-text">Consigo me comunicar, mas paro bastante pra procurar palavras.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q3" value="5" hidden><span class="option-text">A fala sai com naturalidade — trava às vezes, mas não atrapalha.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q3" value="6" hidden><span class="option-text">Flui de forma espontânea, sem esforço visível.</span></label>
+      </div>
+      <p class="warn" id="warn3">Selecione uma opção para continuar.</p>
+    </div>
+
+    <div class="card" data-q="4">
+      <div class="q-meta">Leitura</div>
+      <div class="q-text">Quando você lê um texto no idioma, o que acontece?</div>
+      <div class="options">
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q4" value="0" hidden><span class="option-text">Não entendo nada.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q4" value="1" hidden><span class="option-text">Reconheço palavras isoladas, mas não entendo frases.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q4" value="3" hidden><span class="option-text">Leio textos simples e pego a ideia principal.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q4" value="4" hidden><span class="option-text">Leio textos do dia a dia confortavelmente. Sofro pra ler textos mais complexos ou específicos.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q4" value="6" hidden><span class="option-text">Leio qualquer texto — jornais, romances, acadêmico — sem dificuldade.</span></label>
+      </div>
+      <p class="warn" id="warn4">Selecione uma opção para continuar.</p>
+    </div>
+
+    <div class="card" data-q="5">
+      <div class="q-meta">Jornada</div>
+      <div class="q-text">Como você descreveria sua jornada de aprendizado agora?</div>
+      <div class="options">
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q5" value="0" hidden><span class="option-text">Ainda não comecei de verdade.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q5" value="1" hidden><span class="option-text">Dando os primeiros passos. Tudo ainda é muito novo.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q5" value="2" hidden><span class="option-text">Aprendi bastante, mas o progresso desacelerou — parece que estagnei.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q5" value="4" hidden><span class="option-text">Já uso o idioma no dia a dia — ainda tem lacunas, mas me viro bem.</span></label>
+        <label class="option"><div class="radio-dot"></div><input type="radio" name="q5" value="6" hidden><span class="option-text">Domino o idioma.</span></label>
+      </div>
+      <p class="warn" id="warn5">Selecione uma opção para continuar.</p>
+    </div>
+
+    <div class="nav" id="nav">
+      <button type="button" class="btn btn-ghost" id="btn-back" onclick="goBack()" style="display:none">← Voltar</button>
+      <span class="q-counter" id="q-counter">1 / 6</span>
+      <button type="button" class="btn btn-primary" id="btn-next" onclick="goNext()" style="display:none">Ver resultado →</button>
+    </div>
+
+  </div>
+
+  <div id="result">
+    <div class="result-card">
+      <div class="result-eyebrow">Seu nível</div>
+      <div class="result-level" id="r-name"></div>
+      <div class="result-sub" id="r-bloco"></div>
+      <div class="pills">
+        <span class="pill" id="r-cefr"></span>
+        <span class="pill pill-neutral" id="r-vocab"></span>
+      </div>
+      <div class="result-desc" id="r-desc"></div>
+      <div class="divider"></div>
+      <div class="cando-title">O que você já consegue fazer</div>
+      <div class="cando-grid" id="r-cando"></div>
+      <div class="cefr-block">
+        <div class="cefr-label">O que é CEFR?</div>
+        <div class="cefr-text" id="r-cefr-text"></div>
+      </div>
+    </div>
+    <div class="restart-row">
+      <button type="button" class="btn btn-ghost" onclick="restart()">Refazer</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <span>Resultado apagado</span>
+    <button class="toast-undo" onclick="undoRestart()">Desfazer</button>
+  </div>
+
+</div>
+<script>
+  const LEVELS = [
+    {
+      name: "Zero", bloco: "Bloco I — Fundamentos", cefr: "A0 – A1", vocab: "0 – 500 palavras",
+      desc: "Você está começando. O idioma ainda soa estranho e quase nada faz sentido. É normal — todo mundo começa aqui.",
+      cando: {
+        compreensao: ["Reconhecer cumprimentos e palavras muito básicas", "Identificar o idioma quando ouve"],
+        producao: ["Dizer palavras isoladas em situações simples", "Seguir instruções básicas com apoio visual"]
+      }
+    },
+    {
+      name: "Iniciante", bloco: "Bloco I — Fundamentos", cefr: "A1 – A2", vocab: "~1.000 palavras",
+      desc: "Você já reconhece palavras e frases básicas, mas ainda entende muito pouco. O idioma está ficando mais familiar.",
+      cando: {
+        compreensao: ["Entender palavras e frases isoladas do dia a dia", "Acompanhar conteúdo para iniciantes com apoio visual"],
+        producao: ["Se apresentar e responder perguntas simples", "Comunicar situações previsíveis com frases prontas"]
+      }
+    },
+    {
+      name: "Pré-intermediário", bloco: "Bloco I — Fundamentos", cefr: "A2 – B1", vocab: "~2.000 palavras",
+      desc: "Você já sabe bastante, mas sente que o progresso desacelerou. Essa é a fase mais difícil — e a mais importante pra não desistir.",
+      cando: {
+        compreensao: ["Entender a ideia geral de conversas simples", "Acompanhar conteúdo para aprendizes com legenda"],
+        producao: ["Formar frases e se comunicar em situações previsíveis", "Escrever mensagens simples com erros frequentes"]
+      }
+    },
+    {
+      name: "Intermediário", bloco: "Bloco II — Progressão", cefr: "B1", vocab: "~3.000 palavras",
+      desc: "Você já se vira em situações simples e a fala começa a aparecer. A compreensão com legenda já é confortável.",
+      cando: {
+        compreensao: ["Assistir séries com legenda com bom conforto", "Ler textos simples e entender a ideia principal"],
+        producao: ["Manter uma conversa sobre temas familiares", "Escrever com clareza sobre assuntos do dia a dia"]
+      }
+    },
+    {
+      name: "Conversacional", bloco: "Bloco II — Progressão", cefr: "B1 – B2", vocab: "4.000 – 5.000 palavras",
+      desc: "Você já se comunica no dia a dia, mesmo errando ou travando. Séries sem legenda já são acessíveis.",
+      cando: {
+        compreensao: ["Assistir séries sem legenda e entender bem", "Ler textos do cotidiano com conforto"],
+        producao: ["Se comunicar em qualquer situação cotidiana", "Escrever com clareza e poucos erros graves"]
+      }
+    },
+    {
+      name: "Fluente", bloco: "Bloco III — Autonomia", cefr: "B2", vocab: "6.000 – 7.000 palavras",
+      desc: "Você entende bem e fala com conforto. Consegue dizer quase tudo o que quer.",
+      cando: {
+        compreensao: ["Assistir qualquer conteúdo sem legenda com conforto", "Ler a maioria dos textos com facilidade"],
+        producao: ["Falar com fluidez sobre qualquer tema do dia a dia", "Escrever com precisão, incluindo textos mais formais"]
+      }
+    },
+    {
+      name: "Proficiente", bloco: "Bloco IV — Maestria", cefr: "C1 – C2", vocab: "8.000+ palavras",
+      desc: "Você domina o idioma. Percebe nuances, referências culturais e gírias. Está em outro nível.",
+      cando: {
+        compreensao: ["Entender qualquer mídia — filmes, noticiários, podcasts técnicos", "Captar referências culturais, gírias e nuances de registro"],
+        producao: ["Se expressar com precisão e naturalidade em qualquer contexto", "Escrever com sofisticação — ironia, humor, registro formal"]
+      }
+    }
+  ];
+
+  let current = 0;
+  const total = 6;
+  const answers = new Array(total).fill(null);
+  let savedAnswers = null;
+  let savedLevel = null;
+  let toastTimer = null;
+  const cards = Array.from(document.querySelectorAll('#quiz .card'));
+
+  function buildSteps() {
+    const container = document.getElementById('progress-steps');
+    container.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'step-dot'; dot.id = 'step-' + i;
+      container.appendChild(dot);
+      if (i < total - 1) {
+        const line = document.createElement('div');
+        line.className = 'step-line'; line.id = 'step-line-' + i;
+        container.appendChild(line);
+      }
+    }
+  }
+
+  function updateSteps() {
+    for (let i = 0; i < total; i++) {
+      document.getElementById('step-' + i).className = 'step-dot' + (i < current ? ' done' : i === current ? ' active' : '');
+      if (i < total - 1) document.getElementById('step-line-' + i).className = 'step-line' + (i < current ? ' done' : '');
+    }
+  }
+
+  function setAllStepsDone() {
+    for (let i = 0; i < total; i++) {
+      document.getElementById('step-' + i).className = 'step-dot done';
+      if (i < total - 1) document.getElementById('step-line-' + i).className = 'step-line done';
+    }
+  }
+
+  function updateUI() {
+    updateSteps();
+    document.getElementById('q-counter').textContent = (current + 1) + ' / ' + total;
+    document.getElementById('btn-back').style.display = current > 0 ? 'inline-block' : 'none';
+    document.getElementById('btn-next').style.display = current === total - 1 ? 'inline-block' : 'none';
+  }
+
+  document.querySelectorAll('.option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      const radio = opt.querySelector('input[type=radio]');
+      radio.checked = true;
+      const idx = parseInt(radio.name.replace('q', ''));
+      document.querySelectorAll(`input[name="${radio.name}"]`).forEach(r => r.closest('.option').classList.remove('selected'));
+      opt.classList.add('selected');
+      answers[idx] = parseInt(radio.value);
+      const w = document.getElementById('warn' + idx);
+      if (w) w.style.display = 'none';
+
+      if (idx === total - 1) {
+        setTimeout(() => showResult(), 220);
+      } else {
+        const from = current;
+        setTimeout(() => {
+          if (from !== current) return;
+          cards[current].classList.remove('active');
+          current++;
+          cards[current].classList.add('active');
+          updateUI();
+        }, 180);
+      }
+    });
+  });
+
+  function goNext() {
+    if (answers[current] === null) { document.getElementById('warn' + current).style.display = 'block'; return; }
+    showResult();
+  }
+
+  function goBack() {
+    if (current > 0) {
+      cards[current].classList.remove('active');
+      current--;
+      cards[current].classList.add('active');
+      updateUI();
+    }
+  }
+
+  function calcLevel(arr) {
+    const vals = arr.filter(v => v !== null);
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    return Math.min(6, Math.round(avg));
+  }
+
+  function populateResult(lv) {
+    document.getElementById('r-name').textContent = lv.name;
+    document.getElementById('r-bloco').textContent = lv.bloco;
+    document.getElementById('r-cefr').textContent = lv.cefr;
+    document.getElementById('r-vocab').textContent = lv.vocab;
+    document.getElementById('r-desc').textContent = lv.desc;
+
+    document.getElementById('r-cando').innerHTML = `
+      <div class="cando-group">
+        <div class="cando-group-label">Compreensão</div>
+        ${lv.cando.compreensao.map(c => `<div class="cando-item"><span class="cando-dot"></span><span>${c}</span></div>`).join('')}
+      </div>
+      <div class="cando-group">
+        <div class="cando-group-label">Produção</div>
+        ${lv.cando.producao.map(c => `<div class="cando-item"><span class="cando-dot"></span><span>${c}</span></div>`).join('')}
+      </div>
+    `;
+
+    document.getElementById('r-cefr-text').innerHTML =
+      `O CEFR (Quadro Europeu Comum de Referência) é o padrão internacional para medir proficiência em idiomas. Vai do A1 (iniciante absoluto) ao C2 (domínio completo). Seu nível equivale a <strong>${lv.cefr}</strong>.`;
+  }
+
+  function showResult() {
+    const lv = LEVELS[calcLevel(answers)];
+    savedLevel = { lv };
+    populateResult(lv);
+    document.getElementById('quiz').style.display = 'none';
+    document.getElementById('nav').style.display = 'none';
+    setAllStepsDone();
+    document.getElementById('result').style.display = 'block';
+  }
+
+  function restart() {
+    savedAnswers = [...answers];
+    answers.fill(null); current = 0;
+    cards.forEach((c, i) => c.classList.toggle('active', i === 0));
+    document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+    document.querySelectorAll('input[type=radio]').forEach(r => r.checked = false);
+    document.querySelectorAll('.warn').forEach(w => w.style.display = 'none');
+    document.getElementById('quiz').style.display = 'block';
+    document.getElementById('nav').style.display = 'flex';
+    document.getElementById('result').style.display = 'none';
+    updateUI();
+    showToast();
+  }
+
+  function showToast() {
+    const toast = document.getElementById('toast');
+    toast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('visible'), 5000);
+  }
+
+  function undoRestart() {
+    if (!savedAnswers || !savedLevel) return;
+    clearTimeout(toastTimer);
+    document.getElementById('toast').classList.remove('visible');
+    savedAnswers.forEach((v, i) => answers[i] = v);
+    answers.forEach((val, idx) => {
+      if (val === null) return;
+      const radio = document.querySelector(`input[name="q${idx}"][value="${val}"]`);
+      if (radio) { radio.checked = true; radio.closest('.option').classList.add('selected'); }
+    });
+    populateResult(savedLevel.lv);
+    document.getElementById('quiz').style.display = 'none';
+    document.getElementById('nav').style.display = 'none';
+    setAllStepsDone();
+    document.getElementById('result').style.display = 'block';
+  }
+
+  buildSteps();
+  updateUI();
+</script>
+</body>
+</html>
